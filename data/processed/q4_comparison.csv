@@ -1,0 +1,9 @@
+loss_item,min_per_day_before,min_per_day_after,min_per_day_change,bricks_per_year_before,bricks_per_year_after,eur_per_year_mid_before,eur_per_year_mid_after,eur_per_year_mid_change
+material changeover (extruder press),17.07,27.31,10.24,418289.0,669066.0,33463.0,53525.0,20062.0
+rack starvation (all machines),4.61,23.9,19.29,112947.0,585651.0,9036.0,46852.0,37816.0
+manual brick handling (hacking station),31.57,16.0,-15.57,773530.0,391990.0,61882.0,31359.0,-30523.0
+failures (hacking station),9.94,9.38,-0.56,243644.0,229827.0,19491.0,18386.0,-1105.0
+failures (dryer),13.42,9.33,-4.09,328841.0,228661.0,26307.0,18293.0,-8014.0
+failures (kiln car transporter (exit)),0.0,6.95,6.95,0.0,170329.0,0.0,13626.0,13626.0
+failures (hydraulic elevator (unloading)),6.64,5.71,-0.92,162646.0,139996.0,13012.0,11200.0,-1812.0
+TOTAL (critical loss items),83.25,98.57999999999998,15.339999999999998,2039897.0,2415520.0,163191.0,193241.0,30050.0

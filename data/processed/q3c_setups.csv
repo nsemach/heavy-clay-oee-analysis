@@ -1,0 +1,6 @@
+period,stop_location,stop_type,stop,number_of_stops,total_minutes,min_per_day,avg_duration,p50,p90
+before,EXTRUDER PRESS,Planned - Included in OEE,MATERIAL CHANGEOVER,51,836.6,17.07,16.4,13.8,25.6
+before,EXTRUDER PRESS,Unplanned,OTHER CALIBRATION,2,78.1,1.59,39.05,39.05,57.25
+after,EXTRUDER PRESS,Planned - Included in OEE,MATERIAL CHANGEOVER,57,1147.0,27.31,20.12,18.0,28.0
+after,EXTRUDER PRESS,Unplanned,WIRE ROLL REPLACEMENT,1,10.0,0.24,10.0,10.0,10.0
+after,EXTRUDER PRESS,Unplanned,OTHER CALIBRATION,1,9.0,0.21,9.0,9.0,9.0

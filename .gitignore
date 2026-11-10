@@ -1,0 +1,15 @@
+# DuckDB temporary files
+*.duckdb.wal
+*.tmp
+
+# Power BI (not part of this project)
+powerbi/
+*.pbix
+
+# Windows / editor clutter
+desktop.ini
+Thumbs.db
+.vscode/
+
+# DuckDB database (rebuild it by running sql/oee_analysis.sql)
+*.duckdb

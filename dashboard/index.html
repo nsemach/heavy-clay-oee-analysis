@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heavy Clay Line OEE</title>
+<style>
+/* Colours: one blue ramp + greys, orange only for the header words and "got worse" arrows.
+   Layout: report page read as one story. Header + slicer, 4 cards, row 1 = what happened (1-3), row 2 = what it costs (4) and what to do (5).
+   One colour system: grey = before, deep blue = after, one fixed colour per loss category in 3, 4 and 5, orange only in header words and the recovery card. Light-only. */
+:root{
+  color-scheme:light;
+  --canvas:#F6F7F9; --card:#FFFFFF; --border:#E3E6EB; --ink:#1F2933; --ink-2:#6B7280; --grid:#ECEEF1;
+  --before:#B8BEC7; --after:#2F6AA8;
+  --ch:#1B3F6B; --rack:#2F6AA8; --man:#5A8EC8; --fail:#8FB6E0; --other:#E3E6EB;
+  --accent:#E8702A;
+  --r:6px; --pad:12px 16px;
+  --font:"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--canvas);color:var(--ink);font-family:var(--font);margin:0;font-variant-numeric:tabular-nums}
+b,strong,h1,h2,th{font-weight:600}
+.wrap{max-width:1520px;margin:0 auto;padding-block:12px 14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:10px}
+.vis{background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
+header.vis{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:var(--pad)}
+.logo{flex:none;width:34px;height:34px;border-radius:var(--r);background:var(--after);display:grid;grid-template-columns:repeat(3,5px);gap:3px;align-items:end;justify-content:center;padding-bottom:8px}
+.logo i{background:#FFFFFF;border-radius:1px}.logo i:nth-child(1){height:8px}.logo i:nth-child(2){height:16px}.logo i:nth-child(3){height:12px}
+.ttl{flex:1 1 520px;min-width:0}
+header h1{font-size:18px;margin:0;text-wrap:balance}
+header h1 b{color:var(--accent)}
+header p{margin:2px 0 0;font-size:12px;color:var(--ink-2)}
+.slicer{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--ink-2)}
+.slicer .btns{display:flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.slicer button{font:inherit;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--card);border:0;border-right:1px solid var(--border);padding:5px 12px;cursor:pointer}
+.slicer button:last-child{border-right:0}
+.slicer button:hover{background:var(--canvas)}
+.slicer button[aria-pressed="true"]{background:var(--ink);color:#FFFFFF}
+.slicer button:focus-visible{outline:2px solid var(--after);outline-offset:-2px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cardv{padding:var(--pad);display:flex;flex-direction:column;gap:2px;min-width:0}
+.cardv .val{font-size:30px;font-weight:600;line-height:1.1}
+.cardv .lab{font-size:12.5px;color:var(--ink);font-weight:600}
+.cardv .det{font-size:12px;color:var(--ink-2)}
+.cardv.hot{background:var(--ch);border-color:var(--ch)}
+.cardv.hot .val,.cardv.hot .lab,.cardv.hot .det{color:#FFFFFF}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.tile{padding:var(--pad);display:flex;flex-direction:column;gap:6px;min-width:0}
+.s5{grid-column:span 5}.s4{grid-column:span 4}.s3{grid-column:span 3}.s8{grid-column:span 8}
+.tile h2{font-size:14px;margin:0;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--grid);padding-bottom:7px}
+.tile h2 .t{text-wrap:balance}
+.n{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#FFFFFF;font-size:11px;font-weight:600;transform:translateY(-1px)}
+.legend{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:11.5px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.mk{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.mk.dot{border-radius:50%}
+.cv{position:relative;height:236px;min-width:0;overflow:hidden}
+.cv canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.stack{display:flex;height:40px;border-radius:var(--r);overflow:hidden;gap:2px}
+.stack i{display:flex;align-items:center;justify-content:center;color:#FFFFFF;font-style:normal;font-size:11.5px;font-weight:600;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 4px}
+.stack i.lt{color:var(--ink)}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-2)}
+
+/* 4 */
+.bignums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+.bn{display:flex;flex-direction:column;gap:2px;padding-left:10px;border-left:4px solid var(--c)}
+.bn b{font-size:24px;line-height:1.1}
+.bn span{font-size:12px;color:var(--ink-2)}
+.fl{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.flh{font-size:11px;color:var(--ink);font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding-bottom:4px;border-bottom:1px solid var(--grid)}
+.fr{display:grid;grid-template-columns:130px minmax(0,1fr) 44px;align-items:center;gap:8px;font-size:12px;color:var(--ink-2)}
+.fr i{display:block;height:10px;border-radius:2px;background:var(--fail);max-width:100%}
+.fr b{color:var(--ink);text-align:right}
+.q4note{font-size:12px;color:var(--ink-2);margin:auto 0 0;padding-top:10px;border-top:1px solid var(--grid)}
+
+/* 5 */
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1}
+.act{position:relative;border:1px solid var(--border);border-radius:var(--r);padding:10px 14px 10px 18px;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden}
+.act::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.act.first{border:1.5px solid var(--c)}
+.ev{display:flex;flex-direction:column;justify-content:center;gap:10px;margin:4px 0;flex:1;border-top:1px solid var(--grid);padding-top:8px}
+.ev div{display:grid;grid-template-columns:44px minmax(0,1fr) 78px;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2)}
+.ev i{display:block;height:16px;border-radius:2px;max-width:100%}
+.ev b{color:var(--ink);font-weight:600;text-align:right}
+.mini{display:flex;flex-direction:column;justify-content:center;gap:6px;font-size:12px;color:var(--ink-2);margin:4px 0;flex:1}
+.mini div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--grid);padding-top:6px}
+.mini b{color:var(--ink)}
+.act .nm{font-size:13px;font-weight:600}
+.act .wh{font-size:11.5px;color:var(--ink-2)}
+.act .big{font-size:24px;font-weight:600;line-height:1.15;margin-top:2px}
+
+.act .big small{font-size:13px;font-weight:400;color:var(--ink-2)}
+.act .meta{font-size:11.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:auto;padding-top:4px}
+.foot{font-size:11px;color:var(--ink-2);margin:0}
+@media (max-width:1250px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.s5,.s4,.s3{grid-column:span 6}.s8{grid-column:span 12}}
+@media (max-width:820px){.s5,.s4,.s3,.s8{grid-column:span 12}.acts{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.stack .lg{display:none}}
+@media (max-width:440px){.cards,.acts{grid-template-columns:minmax(0,1fr)}header h1{font-size:16px}.bignums{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header class="vis">
+  <div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="ttl"><h1>Lean Six Sigma made the brick line steadier, not better. Fix <b>rack flow and material changeovers</b> first.</h1>
+  <p>Heavy clay brick line · before (Sep–Dec 2025, 49 days) vs after LSS (Feb–Apr 2026, 42 days)</p></div>
+  <div class="slicer"><span id="slab">Margin per brick, assumption</span>
+    <div class="btns" role="group" aria-labelledby="slab">
+      <button type="button" data-m="0.05" aria-pressed="false">Low €0.05</button>
+      <button type="button" data-m="0.08" aria-pressed="true">Medium €0.08</button>
+      <button type="button" data-m="0.12" aria-pressed="false">High €0.12</button></div></div>
+</header>
+
+<section class="cards" aria-label="Key figures">
+  <div class="vis cardv"><span class="val">64.2%</span><span class="lab">OEE after LSS</span>
+    <span class="det">65.6% before · no real change</span></div>
+  <div class="vis cardv"><span class="val">30%</span><span class="lab">of planned time lost to downtime</span>
+    <span class="det">Availability 69.9% · Speed 94% · Quality 97%</span></div>
+  <div class="vis cardv"><span class="val" data-eur="193241">€193k</span><span class="lab">Margin lost per year</span>
+    <span class="det">to stops in the 7 biggest loss items</span></div>
+  <div class="vis cardv hot"><span class="val"><span data-eur="60396">€60k</span> / yr</span><span class="lab">Realistically recoverable</span>
+    <span class="det">pays back up to <span data-eur="241140">€241k</span> of investment in 5 years</span></div>
+</section>
+
+<section class="grid">
+  <article class="vis tile s5">
+    <h2><span class="n">1</span><span class="t">OEE did not rise, but daily OEE varies less: ±12% → ±8%</span></h2>
+    <div class="legend"><span><i class="mk dot" style="background:var(--before)"></i>Before</span><span><i class="mk dot" style="background:var(--after)"></i>After</span>
+      <span><i class="mk" style="background:rgba(47,106,168,.18)"></i>Typical range (avg ± 1 SD)</span><span><i class="mk dot" style="background:var(--other)"></i>13 mis-logged days, excluded</span></div>
+    <div class="cv"><canvas id="c1" role="img" aria-label="Daily OEE before and after LSS with average and typical range"></canvas></div>
+  </article>
+
+  <article class="vis tile s3">
+    <h2><span class="n">2</span><span class="t">Extruder press is now the #1 stopper</span></h2>
+    <div class="legend"><span><i class="mk" style="background:var(--before)"></i>Before</span><span><i class="mk" style="background:var(--after)"></i>After</span><span>min / day</span></div>
+    <div class="cv"><canvas id="c2" role="img" aria-label="Stop minutes per production day by machine, before and after"></canvas></div>
+  </article>
+
+  <article class="vis tile s4">
+    <h2><span class="n">3</span><span class="t">The line stops for changeovers and racks, not breakdowns</span></h2>
+    <div class="legend"><span><i class="mk" style="background:var(--ch)"></i>Changeovers</span><span><i class="mk" style="background:var(--rack)"></i>Rack shortage</span>
+      <span><i class="mk" style="background:var(--man)"></i>Manual handling</span><span><i class="mk" style="background:var(--fail)"></i>Failures</span><span><i class="mk" style="background:var(--other)"></i>Other</span></div>
+    <div class="cv"><canvas id="c3" role="img" aria-label="Stop minutes per day by cause for the three critical machines after LSS"></canvas></div>
+  </article>
+
+  <article class="vis tile s4">
+    <h2><span class="n">4</span><span class="t">Where the <span data-eur="193241">€193k</span> a year goes</span></h2>
+    <div class="bignums">
+      <div class="bn" style="--c:var(--rack)"><b data-eur="100377">€100k</b><span>Changeovers + rack shortage</span></div>
+      <div class="bn" style="--c:var(--fail)"><b data-eur="61505">€62k</b><span>Failures, 4 machines</span></div>
+      <div class="bn" style="--c:var(--man)"><b data-eur="31359">€31k</b><span>Manual handling</span></div>
+    </div>
+    <div class="stack" style="margin-top:10px" role="img" aria-label="Lost margin split: changeovers 28%, rack shortage 24%, failures 32%, manual handling 16%">
+      <i style="flex:53525;background:var(--ch)" title="Changeovers"><span class="lg">Changeovers&nbsp;</span>28%</i>
+      <i style="flex:46852;background:var(--rack)" title="Rack shortage"><span class="lg">Racks&nbsp;</span>24%</i>
+      <i class="lt" style="flex:61505;background:var(--fail)" title="Failures"><span class="lg">Failures&nbsp;</span>32%</i>
+      <i style="flex:31359;background:var(--man)" title="Manual handling"><span class="lg">Manual&nbsp;</span>16%</i>
+    </div>
+    <div class="scale"><span>€0</span><span data-eur="193241">€193k</span></div>
+    <div class="fl"><span class="flh">Failures <span data-eur="61505">€62k</span> by machine</span>
+      <div class="fr"><span>Hacking station</span><i style="width:calc(18386/18386*100%)"></i><b data-eur="18386">€18k</b></div>
+      <div class="fr"><span>Dryer</span><i style="width:calc(18293/18386*100%)"></i><b data-eur="18293">€18k</b></div>
+      <div class="fr"><span>Kiln car transporter</span><i style="width:calc(13626/18386*100%)"></i><b data-eur="13626">€14k</b></div>
+      <div class="fr"><span>Hydraulic elevator</span><i style="width:calc(11200/18386*100%)"></i><b data-eur="11200">€11k</b></div>
+    </div>
+    <p class="q4note">Lost margin per year after LSS = stop minutes × 97 good bricks/min × 252 days × margin per brick.</p>
+  </article>
+
+  <article class="vis tile s8">
+    <h2><span class="n">5</span><span class="t">Two fixes bring back <span data-eur="43498">€43k</span> of the <span data-eur="60396">€60k</span> (72%)</span></h2>
+    <div class="stack" role="img" aria-label="Recoverable 60 thousand euros per year: racks 23k, changeovers 20k, three failure fixes 17k">
+      <i style="flex:23426;background:var(--rack)">1<span class="lg">&nbsp;· Racks</span>&nbsp;<span data-eur="23426">€23k</span></i>
+      <i style="flex:20072;background:var(--ch)">2<span class="lg">&nbsp;· Changeovers</span>&nbsp;<span data-eur="20072">€20k</span></i>
+      <i class="lt" style="flex:16898;background:var(--fail)">3–5<span class="lg">&nbsp;· Failures&nbsp;<span data-eur="16898">€17k</span></span></i>
+    </div>
+    <div class="scale"><span>€0</span><span><span data-eur="60396">€60k</span> recoverable per year</span></div>
+    <div class="acts">
+      <div class="act first" style="--c:var(--rack)"><span class="nm">1 · Restore rack flow</span><span class="wh">Rack shortage stops 5× higher after LSS</span>
+        <span class="big"><span data-eur="23426">€23k</span> <small>/ yr</small></span>
+        <div class="ev"><div><span>Before</span><i style="width:calc(4.61/30*100%);background:var(--before)"></i><b>4.6 min/day</b></div>
+          <div><span>After</span><i style="width:calc(23.9/30*100%);background:var(--rack)"></i><b>23.9 min/day</b></div></div>
+        
+        <span class="meta"><span>Range <span data-eur="14056">€14k</span>–<span data-eur="37482">€37k</span></span><span>Break-even <span data-eur="93533">€94k</span> (5 yrs)</span></span></div>
+      <div class="act first" style="--c:var(--ch)"><span class="nm">2 · Faster changeovers (SMED)</span><span class="wh">Extruder press changeovers up 60% after LSS</span>
+        <span class="big"><span data-eur="20072">€20k</span> <small>/ yr</small></span>
+        <div class="ev"><div><span>Before</span><i style="width:calc(17.07/30*100%);background:var(--before)"></i><b>17.1 min/day</b></div>
+          <div><span>After</span><i style="width:calc(27.31/30*100%);background:var(--ch)"></i><b>27.3 min/day</b></div></div>
+        
+        <span class="meta"><span>Range <span data-eur="13381">€13k</span>–<span data-eur="26763">€27k</span></span><span>Break-even <span data-eur="80141">€80k</span> (5 yrs)</span></span></div>
+      <div class="act" style="--c:var(--fail)"><span class="nm">3–5 · Smaller failure fixes</span><span class="wh">Kiln car, dryer and hacking station failures</span>
+        <span class="big"><span data-eur="16898">€17k</span> <small>/ yr</small></span>
+        <div class="mini">
+          <div><span>Kiln car: find root cause</span><b data-eur="6813">€7k</b></div>
+          <div><span>Dryer: preventive maintenance</span><b data-eur="5488">€5k</b></div>
+          <div><span>Hacking: shorten long repairs</span><b data-eur="4597">€5k</b></div>
+        </div>
+        <span class="meta"><span>Range <span data-eur="8909">€9k</span>–<span data-eur="26721">€27k</span></span><span>Break-even <span data-eur="67466">€67k</span> (5 yrs)</span></span></div>
+    </div>
+  </article>
+</section>
+
+<p class="foot">Data: Ntoas (2025), Heavy Clay OEE and Downtime datasets, Zenodo, DOI 10.5281/zenodo.17855209 (CC BY 4.0) · DuckDB SQL · 13 mis-logged long days (15–16 h planned, one shift logged) and 1 partial day excluded · Welch t-test p = 0.52 (level), Levene p = 0.006 (spread) · break-even investment = 5 years of savings at 8% · savings targets anchored to before-LSS levels and the cutter's −50% failure improvement</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const K1=[["2025-09-22",0.8254,0],["2025-09-23",0.5891,0],["2025-09-24",0.7498,0],["2025-09-25",0.6546,0],["2025-09-26",0.7397,0],["2025-09-29",0.6467,0],["2025-09-30",0.4864,0],["2025-10-02",0.7714,0],["2025-10-03",0.3383,0],["2025-10-06",0.7396,0],["2025-10-07",0.9003,0],["2025-10-08",0.8304,0],["2025-10-09",0.4747,0],["2025-10-10",0.7552,0],["2025-10-13",0.5744,0],["2025-10-14",0.379,1],["2025-10-15",0.1408,1],["2025-10-16",0.3428,1],["2025-10-17",0.3737,1],["2025-10-20",0.4213,1],["2025-10-21",0.3614,1],["2025-10-22",0.2177,1],["2025-10-23",0.3732,1],["2025-10-24",0.3052,1],["2025-10-27",0.4217,1],["2025-10-29",0.278,1],["2025-10-30",0.3799,1],["2025-10-31",0.4838,1],["2025-11-03",0.8187,0],["2025-11-04",0.6196,0],["2025-11-05",0.7643,0],["2025-11-06",0.7305,0],["2025-11-07",0.4629,0],["2025-11-10",0.7055,0],["2025-11-11",0.5366,0],["2025-11-12",0.5271,0],["2025-11-13",0.5792,0],["2025-11-14",0.6113,0],["2025-11-17",0.613,0],["2025-11-18",0.6738,0],["2025-11-19",0.5388,0],["2025-11-20",0.679,0],["2025-11-21",0.7276,0],["2025-11-24",0.7905,0],["2025-11-25",0.6944,0],["2025-11-26",0.769,0],["2025-11-27",0.7262,0],["2025-11-28",0.6054,0],["2025-12-01",0.4622,0],["2025-12-02",0.738,0],["2025-12-03",0.7736,0],["2025-12-04",0.581,0],["2025-12-05",0.736,0],["2025-12-08",0.5986,0],["2025-12-09",0.7504,0],["2025-12-10",0.6901,0],["2025-12-11",0.5787,0],["2025-12-12",0.6436,0],["2025-12-15",0.7072,0],["2025-12-16",0.592,0],["2025-12-17",0.5822,0],["2025-12-18",0.4617,0],["2026-01-30",0.6443,0],["2026-02-02",0.6871,0],["2026-02-03",0.6095,0],["2026-02-04",0.6589,0],["2026-02-05",0.6983,0],["2026-02-06",0.7435,0],["2026-02-09",0.6439,0],["2026-02-10",0.6855,0],["2026-02-11",0.5802,0],["2026-02-12",0.6692,0],["2026-02-13",0.607,0],["2026-02-16",0.4935,0],["2026-02-17",0.6141,0],["2026-02-18",0.5769,0],["2026-02-19",0.6806,0],["2026-02-20",0.5659,0],["2026-02-24",0.5016,0],["2026-02-25",0.6421,0],["2026-02-26",0.6679,0],["2026-02-27",0.662,0],["2026-03-02",0.7003,0],["2026-03-03",0.6176,0],["2026-03-04",0.7135,0],["2026-03-05",0.698,0],["2026-03-06",0.7078,0],["2026-03-09",0.7323,0],["2026-03-10",0.6602,0],["2026-03-11",0.3908,0],["2026-03-12",0.6851,0],["2026-03-13",0.532,0],["2026-03-16",0.5941,0],["2026-03-17",0.7454,0],["2026-03-18",0.7003,0],["2026-03-19",0.6993,0],["2026-03-20",0.6422,0],["2026-03-23",0.695,0],["2026-03-24",0.6788,0],["2026-03-26",0.6664,0],["2026-03-27",0.754,0],["2026-03-30",0.7021,0],["2026-03-31",0.3937,0],["2026-04-02",0.6427,0]];
+const SPLIT=62, MB=65.6, SB=11.8, MA=64.2, SA=8.3;
+const K2=[["Extruder press",44.03,54.98],["Hacking station",46.77,40.62],["Dryer",14.81,15.79],["Kiln car transp.",0,6.95],["Cutter",8.2,4.12]];
+const K3m=["Extruder press","Hacking station","Dryer"];
+const K3={ch:[27.76,3.33,0],rack:[8.62,9.86,4.81],man:[1.93,16.0,0],fail:[2.36,9.38,9.33],other:[14.31,2.05,1.64]};
+
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const eur=v=>"€"+(v>=1000?Math.round(v/1000)+"k":Math.round(v));
+const FONT=()=>css("--font");
+
+const bands={id:"bands",beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x,y}}=ch;ctx.save();
+  const band=(x0,x1,m,s,fill,line)=>{const l=x.getPixelForValue(x0),r=x.getPixelForValue(x1);ctx.fillStyle=fill;
+    ctx.fillRect(l,y.getPixelForValue(m+s),r-l,y.getPixelForValue(m-s)-y.getPixelForValue(m+s));
+    ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(l,y.getPixelForValue(m));ctx.lineTo(r,y.getPixelForValue(m));ctx.stroke();};
+  band(-0.5,SPLIT-0.5,MB,SB,"rgba(184,190,199,.28)",css("--before"));band(SPLIT-0.5,K1.length-0.5,MA,SA,"rgba(47,106,168,.16)",css("--after"));
+  ctx.font="600 12px "+FONT();ctx.textAlign="center";
+  ctx.fillStyle=css("--ink");ctx.fillText(`avg ${MB}% · ±${Math.round(SB)}%`,x.getPixelForValue(SPLIT/2),a.top+10);
+  ctx.fillStyle=css("--ink");ctx.fillText(`avg ${MA}% · ±${Math.round(SA)}%`,x.getPixelForValue((SPLIT+K1.length)/2),a.top+10);ctx.restore();}};
+const deltas={id:"deltas",afterDatasetsDraw(ch,_a,o){const {ctx}=ch;ctx.save();ctx.textBaseline="middle";ctx.textAlign="right";
+  ch.getDatasetMeta(1).data.forEach((b,i)=>{const d=o.rows[i][2]-o.rows[i][1];const big=Math.abs(d)>=1.5;
+    ctx.font="600 11.5px "+FONT();ctx.fillStyle=!big?css("--ink-2"):(d>0?css("--accent"):css("--ink-2"));
+    ctx.fillText((!big?"≈ ":(d>0?"▲ +":"▼ −"))+Math.abs(d).toFixed(0),ch.width-2,(b.y+ch.getDatasetMeta(0).data[i].y)/2);});ctx.restore();}};
+const segLabels={id:"segLabels",afterDatasetsDraw(ch){const {ctx}=ch;ctx.save();ctx.font="600 11px "+FONT();ctx.textAlign="center";ctx.textBaseline="middle";
+  ch.data.datasets.forEach((ds,di)=>ch.getDatasetMeta(di).data.forEach((b,i)=>{const v=ds.data[i];if(v<4.5||di===4)return;
+    ctx.fillStyle=di===3?css("--ink"):"#FFFFFF";ctx.fillText(Math.round(v),(b.x+b.base)/2,b.y);}));
+  ctx.fillStyle=css("--ink-2");ctx.textAlign="left";
+  ch.getDatasetMeta(ch.data.datasets.length-1).data.forEach((b,i)=>{const t=ch.data.datasets.reduce((s,d)=>s+d.data[i],0);ctx.fillText(Math.round(t)+" min",b.x+6,b.y);});ctx.restore();}};
+
+function build(){
+  Chart.defaults.font.family=FONT();Chart.defaults.font.size=11;Chart.defaults.color=css("--ink-2");
+  Chart.defaults.maintainAspectRatio=false;Chart.defaults.plugins.legend.display=false;
+  Chart.defaults.plugins.tooltip.backgroundColor=css("--ink");
+  Chart.defaults.animation=false;Chart.defaults.animations={};Chart.defaults.transitions.active={animation:{duration:0}};
+  const grid={color:css("--grid")},noLine={display:false},cat={color:css("--ink-2"),autoSkip:false,font:{size:11.5}};
+
+  const lbl=K1.map(r=>r[0]);
+  new Chart(c1,{type:"scatter",data:{datasets:[{data:K1.map((r,i)=>({x:i,y:r[1]*100})),
+    pointBackgroundColor:K1.map((r,i)=>r[2]?css("--other"):(i<SPLIT?css("--before"):css("--after"))),
+    pointBorderColor:"#FFFFFF",pointBorderWidth:1,pointRadius:K1.map(r=>r[2]?3:4),pointHoverRadius:5.5}]},
+    options:{scales:{x:{type:"linear",min:-1,max:K1.length,grid:{display:false},border:{display:false},
+      ticks:{stepSize:1,autoSkip:false,maxRotation:0,color:css("--ink-2"),callback:v=>({31:"Before · Sep–Dec 2025",83:"After · Feb–Apr 2026"})[v]??""}},
+      y:{min:0,max:100,grid,border:noLine,ticks:{callback:v=>v+"%",stepSize:25}}},
+      plugins:{tooltip:{callbacks:{title:t=>lbl[t[0].raw.x],label:t=>`OEE ${t.raw.y.toFixed(1)}%`+(K1[t.raw.x][2]?" · mis-logged, excluded":"")}}}},plugins:[bands]});
+
+  const k2=[...K2].sort((a,b)=>b[2]-a[2]);
+  const hb=(l,d,c)=>({label:l,data:d,backgroundColor:css(c),borderRadius:2,barPercentage:.9,categoryPercentage:.72});
+  new Chart(c2,{type:"bar",data:{labels:k2.map(r=>r[0]),datasets:[hb("Before",k2.map(r=>r[1]),"--before"),hb("After",k2.map(r=>r[2]),"--after")]},
+    options:{indexAxis:"y",layout:{padding:{right:40}},scales:{x:{grid,border:noLine,max:60,ticks:{stepSize:20}},y:{grid:{display:false},border:noLine,ticks:cat}},
+      plugins:{deltas:{rows:k2},tooltip:{callbacks:{label:t=>`${t.dataset.label}: ${t.raw.toFixed(1)} min/day`}}}},plugins:[deltas]});
+
+  const seg=(k,l,c)=>({label:l,data:K3[k],backgroundColor:css(c),borderColor:"#FFFFFF",borderWidth:{right:2},borderSkipped:false,barPercentage:.6});
+  new Chart(c3,{type:"bar",data:{labels:K3m,datasets:[seg("ch","Changeovers","--ch"),seg("rack","Rack shortage","--rack"),seg("man","Manual handling","--man"),seg("fail","Failures","--fail"),seg("other","Other","--other")]},
+    options:{indexAxis:"y",layout:{padding:{right:46}},scales:{x:{stacked:true,grid,border:noLine,max:60,ticks:{stepSize:20},title:{display:true,text:"min per production day, after LSS"}},
+      y:{stacked:true,grid:{display:false},border:noLine,ticks:cat}},
+      plugins:{tooltip:{callbacks:{label:t=>`${t.dataset.label}: ${t.raw.toFixed(1)} min/day`}}}},plugins:[segLabels]});
+}
+function setMargin(m){const F=m/0.08;
+  document.querySelectorAll(".slicer button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.m===m)));
+  document.querySelectorAll("[data-eur]").forEach(e=>e.textContent=eur(+e.dataset.eur*F));}
+document.querySelectorAll(".slicer button").forEach(b=>b.addEventListener("click",()=>setMargin(+b.dataset.m)));
+if(window.Chart)build();
+</script>
+
+</body>
+</html>

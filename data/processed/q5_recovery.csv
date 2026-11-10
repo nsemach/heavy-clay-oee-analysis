@@ -1,0 +1,7 @@
+loss_item,min_per_day,lost_eur_per_year_mid,recovered_min_per_day_low,recovered_min_per_day_mid,recovered_min_per_day_high,recovered_bricks_per_year_mid,recovered_eur_per_year_low,recovered_eur_per_year_mid,recovered_eur_per_year_high,max_investment_mid
+rack starvation (all machines),23.9,46852.0,7.17,11.95,19.12,292826.0,14056.0,23426.0,37482.0,93533.0
+material changeover (extruder press),27.31,53525.0,6.83,10.24,13.66,250900.0,13381.0,20072.0,26763.0,80141.0
+failures (kiln car transporter (exit)),6.95,13626.0,1.74,3.48,5.21,85165.0,3407.0,6813.0,10220.0,27202.0
+failures (dryer),9.33,18293.0,1.4,2.8,4.67,68598.0,2744.0,5488.0,9147.0,21912.0
+failures (hacking station),9.38,18386.0,1.41,2.35,3.75,57457.0,2758.0,4597.0,7354.0,18352.0
+TOTAL (5 target loss items),76.87,150682.0,18.55,30.82,46.41,754946.0,36346.0,60396.0,90966.0,241140.0
