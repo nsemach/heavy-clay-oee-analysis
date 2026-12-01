@@ -4,7 +4,7 @@
 
 ![Dashboard](images/dashboard.png)
 
-[Open the interactive dashboard](dashboard/index.html)
+**[Open the interactive dashboard](https://nsemach.github.io/heavy-clay-oee-analysis/dashboard/)** · **[See the SQL](sql/oee_analysis.sql)**
 
 ## Summary
 
@@ -30,7 +30,7 @@ Ntoas (2025), *Overall Equipment Effectiveness and Downtime datasets in Heavy Cl
 
 A real brick production line (extrusion to packaging), logged with Evocon. Two periods: before LSS (Sep–Dec 2025) and after LSS (Feb–Apr 2026). The data has daily OEE figures and every single stop with its machine, reason, type and duration.
 
-All data handling and analysis is done in SQL (DuckDB). Python was only used for the p-values of the statistical tests. The dashboard was built with AI assistance from the SQL results.
+All data handling and analysis is done in SQL (DuckDB), in [`sql/oee_analysis.sql`](sql/oee_analysis.sql).
 
 ## Data validation and cleaning
 
@@ -38,7 +38,7 @@ The raw files are not changed. All cleaning happens in SQL views, and every deci
 
 - **13 "long days" were excluded.** In October 2025 there are 13 days with 15–16 hours of planned time, but only the day shift is logged. This makes their OEE look very low (around 35%). With these days included, OEE seems to improve significantly after LSS (+5.2 pp, p ≈ 0.04). Without them there is no change. This was the most important finding of the validation, because it flips the main conclusion.
 - **One partial day was excluded** (3 Apr 2026, the last day, only partly recorded).
-- **Performance over 100%** on 11 days means the ideal speed is set too low for some products. I kept these days and checked the result with performance capped at 100%. The conclusion did not change.
+- **Performance over 100%** on 10 days means the ideal speed is set too low for some products. I kept these days and checked the result with performance capped at 100%. The conclusion did not change.
 - **Stop types:** "Planned – Not included in OEE" stops (breaks, no orders) are left out of the downtime analysis, because they do not affect availability. Unplanned stops and "Planned – Included in OEE" stops (like changeovers) are included.
 - **The after-LSS downtime file looked 34x bigger** than the before file, but that was 2,482 empty rows and 1,002 empty columns. The real number of stops is 635 before and 540 after.
 - **No overlapping stops.** I checked that no two stops overlap in time, so the minutes can be added up as line downtime.
@@ -109,12 +109,24 @@ Reduction targets are based on what the plant has already reached: the before-LS
 ## Assumptions and limitations
 
 - The margin per brick (€0.05–0.12) is an assumption, not plant data. The ranking of the actions does not depend on it.
-- 252 production days a year is estimated from the share of weekdays with production in the data.
+- 252 production days a year is estimated from the share of calendar days with production in the data (× 365).
 - The line is treated as a serial line, so one machine stop stops the whole line.
 - The number of stops may be affected by changes in how stops were logged, so MTBF should be read with care. Minutes are more reliable than counts.
 - The periods are in different seasons, so the changes cannot be fully explained by LSS. The tests show that something changed, not why.
 - The kiln car transporter result is based on only 5 failures.
 - Speed and quality losses are not analysed, because they cannot be linked to single machines in this data.
+
+## Next steps
+
+- Find the root cause of the rack shortage: number of racks, rack cycle time and kiln car flow.
+- Replace the fixed low/mid/high scenarios with a Monte Carlo simulation of the savings.
+- Track the recommended actions with the same SQL once they are in place.
+
+## Tools
+
+- **DuckDB (SQL)** for cleaning, validation and analysis, run in **DBeaver**
+- **Python** only for the p-values of the statistical tests
+- **HTML and Chart.js** for the dashboard, built with AI assistance from the SQL results
 
 ## Repository structure
 
