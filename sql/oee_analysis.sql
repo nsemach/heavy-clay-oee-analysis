@@ -317,21 +317,6 @@ ROUND(share_pct, 1) as share_pct, ROUND(cumulative_pct, 1) as cumulative_pct
 FROM pareto
 ORDER BY period DESC, stop_minutes DESC
 
--- K2 FINDINGS (OEE stops, without long days and partial day; after = current state)
--- After LSS 3 machines cause 80.9 % of OEE stop minutes: EXTRUDER PRESS 39.9 %,
---   HACKING STATION 29.5 %, DRYER 11.5 %. Before LSS 5 machines were needed for 80 %.
--- Ranking changed: before HACKING STATION was 1st (32.1 %), after EXTRUDER PRESS is 1st.
--- Per production day (before 49, after 42 days):
---   EXTRUDER PRESS 44.0 -> 55.0 min/day, stops 2.65 -> 4.48/day (worse)
---   HACKING STATION 46.8 -> 40.6 min/day (better)
---   DRYER 14.8 -> 15.8 min/day (about the same)
---   CUTTER 8.2 -> 4.1 min/day (better, likely LSS target)
--- Failures are only ~30 % of OEE stop minutes (after ~1 690 of ~5 780 min).
---   EXTRUDER PRESS has only 99 failure minutes after -> its downtime is not failures (see K3):
---   setups 1 166, materials 525, operational 519, failures 99 min.
--- Failure Pareto after: HACKING STATION 23.3 %, DRYER 23.2 %, KILN CAR TRANSPORTER (EXIT) 17.3 %,
---   HYDRAULIC ELEVATOR (UNLOADING) 14.2 % -> these 4 machines are analysed in K3a.
-
 
 --3. Is the downtime of the critical machines driven by frequent failures, long repairs, or planned stops, and what are the underlying causes?
 -- setup and material stops per machine and period (without long days and partial day)
@@ -341,12 +326,6 @@ WHERE date NOT IN (SELECT date FROM oee WHERE long_day OR partial_day) AND stop_
 GROUP BY 1, 2, 4
 ORDER BY 1 desc, 4 desc, 3 desc
 
--- K3 overview FINDINGS
--- EXTRUDER PRESS setups grew: 53 -> 59 stops, 915 -> 1 166 min -> analysed in K3c.
--- HACKING STATION material stops: 1 669 -> 1 172 min with about the same count (125 -> 130).
--- EXTRUDER PRESS material stops are new after LSS: 4 -> 74 stops, 19 -> 525 min,
---   mostly explained by new RACK STARVATION stops (see K3b); likely a real rack shortage
---   since it appears on three machines, but a new logging code cannot be ruled out.
 
 -- K3a failure analysis: MTBF, MTTR, p50 and p90 per machine
 -- (HACKING STATION, DRYER, KILN CAR TRANSPORTER (EXIT), HYDRAULIC ELEVATOR (UNLOADING), CUTTER)
@@ -369,22 +348,6 @@ JOIN running_time r ON r.period = c.period
 SELECT period, stop_location, number_of_stops, MTBF, MTTR, p50, p90 FROM result_table
 ORDER BY 1 DESC, 2 ASC
 
--- K3a FINDINGS (failures, without long days and partial day; after = current state)
--- DRYER: most frequent failures on the line (MTBF ~416 min run time after, ~286 before).
---   Repairs short and consistent (MTTR ~12, p50 8, p90 ~20, p90/p50 ~2.4).
---   -> Problem is failure frequency, not repair length -> preventive / condition-based maintenance.
--- HACKING STATION: few failures (MTBF ~1000 min, unchanged), but long and uneven repairs
---   (MTTR ~30 > p50 19, p90 ~73, p90/p50 ~3.9). A few long repairs dominate.
---   -> Reduce MTTR: identify the long failures (stop, operator_note), spare parts, repair instructions.
--- HYDRAULIC ELEVATOR (UNLOADING): after LSS more frequent (MTBF 1009 -> 665) but shorter repairs
---   (MTTR 21.7 -> 12.0). Count change may partly reflect logging changes.
--- KILN CAR TRANSPORTER (EXIT): no failures before, 5 after. Rare but very long (MTTR ~58, p90 ~150).
---   New problem after LSS. Only 5 observations -> uncertain.
--- CUTTER (reference, likely LSS target - wire failures): both improved after LSS,
---   MTBF 369 -> 554 (fewer failures) and MTTR 7.0 -> 5.0, p90 12.9 -> 7.7.
---   Example of what a successful improvement looks like in these metrics.
--- CAVEAT: MTBF is based on stop counts, which may be affected by changed logging granularity.
---   MTBF assumes each machine runs whenever the line runs (serial line).
 
 -- K3b unplanned material stop analysis for hacking station, extruder press and dryer, by period
 CREATE OR REPLACE VIEW q3b_materials AS
@@ -405,16 +368,6 @@ FROM result_table r
 JOIN production_days p ON p.period = r.period
 ORDER BY r.period DESC, min_per_day DESC
 
--- K3b FINDINGS (unplanned material stops, min per production day)
--- HACKING STATION manual brick handling halved: 31.6 -> 16.0 min/day (113 -> 66 stops)
---   -> biggest single improvement after LSS.
--- Rack shortage is the new main material problem after LSS:
---   EXTRUDER PRESS rack starvation 0 -> 8.6 min/day (49 stops),
---   HACKING STATION rack starvation 1.5 -> 8.3 min/day (7 -> 48 stops),
---   DRYER racks 0.4 -> 3.8 min/day.
---   -> Line waits for empty racks -> check rack flow / number of racks, not the machines.
--- New stop codes after LSS (EXTRUSION DEFECTS, CRACKED / WET WIP BRICKS) may partly reflect
---   more detailed logging, not new problems.
 
 -- K3c setup / changeover analysis for extruder press, by period
 CREATE OR REPLACE VIEW q3c_setups AS
@@ -440,15 +393,6 @@ ROUND(r.p90, 2) as p90
 FROM result_table r
 JOIN production_days p ON p.period = r.period
 ORDER BY r.period DESC, min_per_day DESC
-
--- K3c FINDINGS (extruder press setups, min per production day)
--- Material changeovers (planned, included in OEE) are the largest setup loss and grew after LSS:
---   17.1 -> 27.3 min/day, 51 -> 57 changeovers (1.04 -> 1.36 per day),
---   avg 16.4 -> 20.1 min, p50 13.8 -> 18.0, p90 25.6 -> 28.0.
---   -> Changeovers became both more frequent and longer.
---   -> SMED (shorter changeovers) and production planning (fewer product changes) are the levers.
--- p90/p50 ~1.6 -> changeovers are consistent and standardisable -> supports SMED.
--- Unplanned calibrations and wire roll replacements are small (< 2 min/day).
 
 
 --4. How much lost production (bricks and euros) does the downtime of the critical machines cause?
@@ -815,32 +759,11 @@ FROM comparison
 ORDER BY loss_item LIKE 'TOTAL%', min_per_day_after DESC
 
 
--- K4 FINDINGS (after LSS, 42 production days, partial day removed)
--- Line speed: realistic 97.2 good bricks/min, ideal 107.2 bricks/min.
--- The 7 loss items = 98.6 min/day = ~72 % of all line OEE downtime (137.6 min/day after).
--- Biggest losses are not failures: material changeovers (27.3 min/day, ~2 655 bricks/day)
---   and rack starvation (23.9 min/day, ~2 324 bricks/day).
--- All 7 items: ~9 590 bricks/day realistic, ~10 570 bricks/day upper bound.
--- Yearly: 252 production days/year (share of production days in the data x 365)
---   -> ~2.4 million lost bricks/year (realistic speed).
--- Euros (margin per brick is an assumption, not in the data):
---   0.05 EUR -> ~121 000, 0.08 EUR -> ~193 000, 0.12 EUR -> ~290 000 EUR/year.
--- Before vs after (K4f, K4g; same speed, margin and days/year, without long days):
---   7 loss items 83.3 -> 98.6 min/day (+15.3), mid margin ~163 000 -> ~193 000 EUR/year (+30 000).
---   Improved: manual brick handling -15.6 min/day (-30 500 EUR), dryer failures -4.1 (-8 000 EUR).
---   Worse: rack starvation +19.3 min/day (+37 800 EUR), material changeovers +10.2 (+20 100 EUR),
---   kiln car transporter failures new +7.0 (+13 600 EUR).
---   -> LSS fixed manual handling, but rack shortage and longer changeovers ate the gain.
--- NOTE: the 7 items were chosen because they are large after LSS, so their total
---   is not the net LSS effect. Total line OEE downtime fell 145.5 -> 137.6 min/day (K2).
---   -> LSS fixed manual handling, cutter and several smaller losses, but rack shortage,
---   longer changeovers and new kiln car failures now dominate.
-
 --5. How much production and money could be recovered if the critical machines downtime were realistically reduced, and what is the maximum investment the plant could justify to achieve it?
 
 -- K5 how much can be recovered and how much the plant can invest (after LSS, from k4_losses)
 -- reduction = how much of today's loss is removed, euros with mid margin, investment = 5 years at 8 %
-CREATE OR REPLACE VIEW q5_recovery AS
+CREATE OR REPLACE VIEW q5_result AS
 with losses as (SELECT loss_item, min_per_day, lost_bricks_per_year, lost_eur_per_year_mid FROM k4_losses
 WHERE loss_item NOT LIKE 'TOTAL%'
 ),
@@ -884,29 +807,7 @@ SUM(recovered_eur_per_year_high), SUM(max_investment_mid) FROM result_table
 ORDER BY loss_item LIKE 'TOTAL%', recovered_eur_per_year_mid DESC
 
 
-
-
 SELECT * FROM k4_losses
 
+SELECT * FROM q5_result
 
--- EXPORT for Power BI: result tables to data/processed as CSV
--- run the whole script first (creates the views), then run these COPY lines again after every change
--- change the path to your own project folder if needed
-
--- daily OEE, both periods (flags long_day and partial_day for filtering in Power BI)
-COPY (SELECT period, date, oee, availability, performance, quality, good_run_sec, slow_run_sec, planned_time_sec,
-ideal_qty, total_qty, good_qty, planned_stop_sec, unplanned_stop_sec, long_day, partial_day FROM oee)
-TO 'C:/SQLprojects/oee project/data/processed/q1_daily_oee.csv' (HEADER);
-
--- all stop events, both periods
-COPY (SELECT period, date, product_code, stop_group, stop, stop_comparable, stop_type, stop_location, stop_start, stop_end, duration_min FROM downtime)
-TO 'C:/SQLprojects/oee project/data/processed/stop_events.csv' (HEADER);
-
-COPY (SELECT * FROM q2_pareto) TO 'C:/SQLprojects/oee project/data/processed/q2_pareto.csv' (HEADER);
-COPY (SELECT * FROM q2_per_day) TO 'C:/SQLprojects/oee project/data/processed/q2_per_day.csv' (HEADER);
-COPY (SELECT * FROM q3a_failures) TO 'C:/SQLprojects/oee project/data/processed/q3a_failures.csv' (HEADER);
-COPY (SELECT * FROM q3b_materials) TO 'C:/SQLprojects/oee project/data/processed/q3b_materials.csv' (HEADER);
-COPY (SELECT * FROM q3c_setups) TO 'C:/SQLprojects/oee project/data/processed/q3c_setups.csv' (HEADER);
-COPY (SELECT * FROM k4_losses) TO 'C:/SQLprojects/oee project/data/processed/q4_losses.csv' (HEADER);
-COPY (SELECT * FROM k4_comparison) TO 'C:/SQLprojects/oee project/data/processed/q4_comparison.csv' (HEADER);
-COPY (SELECT * FROM q5_recovery) TO 'C:/SQLprojects/oee project/data/processed/q5_recovery.csv' (HEADER);
