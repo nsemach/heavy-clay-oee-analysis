@@ -125,7 +125,6 @@ Reduction targets are based on what the plant has already reached: the before-LS
 ## Tools
 
 - **DuckDB (SQL)** for cleaning, validation and analysis, run in **DBeaver**
-- **Python** only for the p-values of the statistical tests
 - **HTML and Chart.js** for the dashboard, built with AI assistance from the SQL results
 
 ## Repository structure
