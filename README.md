@@ -60,15 +60,16 @@ Other checks: one partial last day removed, an after-LSS file that looked 34× b
 
 ## How to run
 
-1. Create a DuckDB database, for example in DBeaver.
-2. Change the file paths at the top of `sql/oee_analysis.sql` (`C:/SQLprojects/oee project/`) to your own folder.
-3. Run the script from top to bottom. It builds the views from `data/raw/` and answers Q1–Q5.
-4. Open `dashboard/index.html` in a browser.
+1. From the repo root: `duckdb oee.duckdb < sql/oee_analysis.sql`. It builds the views from `data/raw/` and answers Q1–Q5.
+2. In DBeaver the paths are read from DBeaver's own folder, so run `SET file_search_path = 'C:/path/to/repo';` first.
+3. Open `dashboard/index.html` in a browser.
 
 ## Notes
 
 - Data: Ntoas (2025), *OEE and Downtime datasets in Heavy Clay production line*, Zenodo, [DOI 10.5281/zenodo.17855209](https://doi.org/10.5281/zenodo.17855209), CC BY 4.0.
 - Lost bricks = stop minutes × 97 good bricks per run minute × 252 production days a year. The margin per brick (€0.05–0.12) is an assumption, but it does not change the ranking of the actions.
 - The line is treated as a serial line: one machine stop stops the whole line.
+- The savings assume that the extra bricks can be fired in the kiln and sold. If the kiln is the real bottleneck or demand is the limit, the € values are too high.
+- DuckDB has no t-distribution, so the p-values come from the t-statistic and degrees of freedom in Excel (`T.DIST.2T`).
 - The periods are in different seasons, so the tests show that something changed, not that LSS caused it.
 - Stop counts may be affected by how stops were logged, so MTBF should be read with care. The kiln car result is based on only 5 failures.
