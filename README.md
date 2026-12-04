@@ -41,6 +41,11 @@ Other checks: one partial last day removed, an after-LSS file that looked 34× b
 | 3 | Failure fixes: root cause for the kiln car, preventive maintenance for the dryer, shorter repairs at the hacking station | €17k | €67k |
 | | **Total** | **€60k** (range €36k–91k) | **€241k** |
 
+## Next steps
+
+- Find the root cause of the rack shortage: number of racks and their cycle time.
+- Track the actions with the same SQL after they are in place.
+
 ## What's in the repo
 
 | Folder | Content |
